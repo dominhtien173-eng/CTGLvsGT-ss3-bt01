@@ -1,26 +1,125 @@
 
-from doanh_so import (
-    make_staff,
-    display_staff,
-    rank_staff,
-    add_sales,
-    remove_staff,
-    best_and_worst,
-    count_kpi,
-    average_sales
-)
+from doanh_so import make_staff
 
 
-def show_employee(index, employee):
-    print(
-        f"{index}. {employee[0]} | {employee[1]} | "
-        f"{employee[2]} triệu"
-    )
+def show_board(staff):
+    if not staff:
+        print("Chưa có nhân viên nào.")
+        return
+
+    print("1. Theo thứ tự trong bảng  2. Xếp hạng doanh số")
+    choice = input("Chọn cách xem: ")
+
+    if choice == "1":
+        for i, person in enumerate(staff, 1):
+            print(f"{i}. {person[0]} | {person[1]} | {person[2]} triệu")
+
+    elif choice == "2":
+        ranked = sorted(staff, key=lambda person: -person[2])
+
+        for i, person in enumerate(ranked, 1):
+            print(f"{i}. {person[0]} | {person[1]} | {person[2]} triệu")
+
+    else:
+        print("Lựa chọn không hợp lệ.")
 
 
-def show_staff(staff):
-    for index, employee in enumerate(staff, start=1):
-        show_employee(index, employee)
+def update_staff(staff):
+    print("1. Cộng doanh số đơn mới")
+    print("2. Xóa nhân viên nghỉ việc")
+
+    choice = input("Chọn chức năng: ")
+
+    if choice == "1":
+        staff_id = input("Nhập mã nhân viên: ")
+        amount = input("Doanh số đơn mới (triệu): ")
+
+        person = None
+        for p in staff:
+            if p[0] == staff_id:
+                person = p
+                break
+
+        if person is None:
+            print(f"Lỗi: Không có nhân viên {staff_id}")
+            return
+
+        try:
+            amount = int(amount)
+            if amount <= 0:
+                raise ValueError
+        except ValueError:
+            print("Lỗi: Doanh số phải là số nguyên dương.")
+            return
+
+        person[2] += amount
+        print(f"Đã cập nhật doanh số cho {staff_id}.")
+
+    elif choice == "2":
+        staff_id = input("Nhập mã nhân viên cần xóa: ")
+
+        for i, person in enumerate(staff):
+            if person[0] == staff_id:
+                staff.pop(i)
+                print(f"Đã xóa nhân viên {staff_id}.")
+                return
+
+        print(f"Lỗi: Không có nhân viên {staff_id}")
+
+    else:
+        print("Lựa chọn không hợp lệ.")
+
+
+def find_extremes(staff):
+    if not staff:
+        print("Chưa có nhân viên nào.")
+        return
+
+    highest = staff[0]
+    lowest = staff[0]
+
+    for person in staff[1:]:
+        if person[2] > highest[2]:
+            highest = person
+
+        if person[2] < lowest[2]:
+            lowest = person
+
+    print(f"Cao nhất: {highest[0]} | {highest[1]} | {highest[2]} triệu")
+    print(f"Thấp nhất: {lowest[0]} | {lowest[1]} | {lowest[2]} triệu")
+
+
+def statistics(staff):
+    if not staff:
+        print("Chưa có nhân viên nào.")
+        return
+
+    print("1. Số nhân viên đạt KPI  2. Doanh số trung bình")
+    choice = input("Chọn thống kê: ")
+
+    if choice == "1":
+        try:
+            kpi = int(input("Ngưỡng KPI (triệu): "))
+            if kpi <= 0:
+                raise ValueError
+        except ValueError:
+            print("Lỗi: Ngưỡng KPI phải là số nguyên dương.")
+            return
+
+        count = 0
+        for person in staff:
+            if person[2] >= kpi:
+                count += 1
+
+        print(f"Đạt KPI {kpi} triệu: {count}/{len(staff)} nhân viên.")
+
+    elif choice == "2":
+        average = sum(person[2] for person in staff) / len(staff)
+        average_text = f"{average:.1f}".replace(".", ",")
+        print(f"Doanh số trung bình: {average_text} triệu")
+
+    else:
+        print("Lựa chọn không hợp lệ.")
 
 
 def main():
@@ -34,106 +133,28 @@ def main():
         print("4. Thống kê")
         print("5. Thoát")
 
-        choice = input("Chọn chức năng (1-5): ").strip()
+        choice = input("Chọn chức năng (1-5): ")
 
         if choice == "1":
-            if not staff:
-                print("Chưa có nhân viên nào.")
-                continue
-
-            print("1. Theo thứ tự trong bảng  2. Xếp hạng doanh số")
-            sub_choice = input("Chọn cách xem: ").strip()
-
-            if sub_choice == "1":
-                show_staff(display_staff(staff))
-            elif sub_choice == "2":
-                show_staff(rank_staff(staff))
-            else:
-                print("Lựa chọn không hợp lệ.")
+            show_board(staff)
 
         elif choice == "2":
-            print("1. Cộng doanh số đơn mới  2. Xóa nhân viên nghỉ việc")
-            sub_choice = input("Chọn thao tác: ").strip()
-
-            if sub_choice == "1":
-                staff_id = input("Mã nhân viên: ").strip()
-                amount_input = input("Doanh số đơn mới (triệu): ").strip()
-
-                try:
-                    amount = int(amount_input)
-                    add_sales(staff, staff_id, amount)
-                except ValueError as error:
-                    if str(error).startswith("invalid literal"):
-                        print("Doanh số phải là số nguyên dương.")
-                    else:
-                        print(error)
-
-            elif sub_choice == "2":
-                staff_id = input("Mã nhân viên cần xóa: ").strip()
-
-                try:
-                    remove_staff(staff, staff_id)
-                except ValueError as error:
-                    print(error)
-
-            else:
-                print("Lựa chọn không hợp lệ.")
+            update_staff(staff)
 
         elif choice == "3":
-            best, worst = best_and_worst(staff)
-
-            if best is None:
-                print("Chưa có nhân viên nào.")
-            else:
-                print(
-                    f"Cao nhất: {best[0]} | {best[1]} | "
-                    f"{best[2]} triệu"
-                )
-                print(
-                    f"Thấp nhất: {worst[0]} | {worst[1]} | "
-                    f"{worst[2]} triệu"
-                )
+            find_extremes(staff)
 
         elif choice == "4":
-            if not staff:
-                print("Chưa có nhân viên nào.")
-                continue
-
-            print("1. Số nhân viên đạt KPI  2. Doanh số trung bình")
-            sub_choice = input("Chọn thống kê: ").strip()
-
-            if sub_choice == "1":
-                threshold_input = input("Ngưỡng KPI (triệu): ").strip()
-
-                try:
-                    threshold = int(threshold_input)
-                    result = count_kpi(staff, threshold)
-                    print(
-                        f"Đạt KPI {threshold} triệu: "
-                        f"{result}/{len(staff)} nhân viên."
-                    )
-                except ValueError:
-                    print("Ngưỡng KPI phải là số nguyên dương.")
-
-            elif sub_choice == "2":
-                average = average_sales(staff)
-                print(
-                    f"Doanh số trung bình: "
-                    f"{average:.1f}".replace(".", ",") + " triệu"
-                )
-
-            else:
-                print("Lựa chọn không hợp lệ.")
+            statistics(staff)
 
         elif choice == "5":
-            print("Đã chốt bảng doanh số. Tạm biệt!.")
+            print("Đã chốt bảng doanh số. Tạm biệt!")
             break
 
         else:
-            print(
-                "Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5."
-            )
+            print("Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5.")
 
 
 if __name__ == "__main__":
     main()
+
